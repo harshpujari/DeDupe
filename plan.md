@@ -39,7 +39,10 @@ These rules take priority over every feature. Each one needs automated tests.
 6. A file that can't be read is reported as a problem, never treated as a duplicate or as safe.
 7. Hard links and symbolic links to the same file are not counted as separate copies.
 8. DeDupe does not look inside `.photoslibrary` packages, because changing files there can damage the library.
-9. Files stored only in iCloud are skipped and listed, so a scan never triggers a large download.
+9. Files stored only in the cloud are skipped and listed, so a scan never triggers a large download.
+10. The Trash is never scanned, so a file in it is never counted as a copy.
+
+While the app can only scan, macOS gives it read-only access to the chosen folders. Milestone 2 changes this to read and write.
 
 ## How each feature works
 
@@ -122,6 +125,7 @@ DeDupe/
 │   ├── Metadata       Reading and rescue
 │   └── Removal        Safety checks and moving to the Trash
 ├── DeDupeApp/         SwiftUI app
+├── DeDupe.xcodeproj   Xcode project
 ├── README.md
 └── plan.md
 ```
@@ -131,11 +135,12 @@ DeDupe/
 Each milestone ends with something that can be run and tested.
 
 ### 1. Foundation
-- [ ] Create the Swift package, the app project and automated builds
-- [ ] Scan chosen folders and list photos and videos
-- [ ] Apply the skip rules for links, Photos libraries and iCloud-only files
+- [x] Scan chosen folders and list photos and videos
+- [x] Apply the skip rules for links, photo libraries, cloud-only files and the Trash
+- [ ] Confirm that the app builds and runs on a Mac
+- [ ] Confirm that the automated build passes on GitHub
 
-**Done when:** a scan of a test folder lists the right files and explains each skipped one.
+**Done when:** a scan of a test folder lists the right files and explains each skipped one. Files that aren't photos or videos are only counted.
 
 ### 2. Exact duplicates and safe removal
 - [ ] Three-step exact matching
@@ -168,7 +173,8 @@ Each milestone ends with something that can be run and tested.
 ### 6. First release
 - [ ] Accessibility, keyboard shortcuts and empty states
 - [ ] Performance test on a large library
-- [ ] Licence, contribution guide and release build
+- [x] Licence
+- [ ] Contribution guide and release build
 
 ## Risks
 
@@ -182,8 +188,11 @@ Each milestone ends with something that can be run and tested.
 
 The wipe check must read every file in full on the drive being checked, so it will be slower than a normal duplicate scan. The app should say so before it starts.
 
+## Decisions made
+
+- **Licence:** MIT.
+
 ## Open decisions
 
-- **Licence:** MIT (simple, allows closed-source reuse) or GPL-3.0 (GNU General Public License: distributed modified versions must stay open source).
 - **Distribution:** a paid Apple Developer account allows notarised builds that open without a security warning.
 - **Name:** check that "DeDupe" is free to use before the first release.
