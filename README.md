@@ -4,7 +4,7 @@
 
 DeDupe is a free, open-source macOS app that finds duplicate photos and videos in your folders and external drives, and helps you remove the extras without losing anything you care about.
 
-> **Status: planning.** There is no app to download yet. The design and milestones are in [plan.md](plan.md).
+> **Status: early development.** So far the app can scan folders and list the photos and videos in them. It can't find duplicates yet, and there is nothing to download. The design and milestones are in [plan.md](plan.md).
 
 ## Why
 
@@ -31,14 +31,23 @@ Similar-video matching and Apple Photos library support are planned for later ve
 ## Requirements
 
 - macOS 14 (Sonoma) or later
-- Xcode, to build from source
+- Xcode 16 or later, to build from source
 
-Build instructions will be added with the first code.
+## Building
+
+1. Open `DeDupe.xcodeproj` in Xcode.
+2. Choose **Product > Run**.
+
+To run the tests:
+
+```sh
+swift test --package-path DeDupeCore
+```
 
 ## Contributing
 
-The project is at the design stage, so feedback on [plan.md](plan.md) is the most useful contribution right now. Please open an issue to discuss an idea before starting work on it.
+The project is at an early stage, so feedback on [plan.md](plan.md) is the most useful contribution right now. Please open an issue to discuss an idea before starting work on it.
 
 ## Licence
 
-To be chosen before the first release. See the open decisions in [plan.md](plan.md#open-decisions).
+DeDupe is available under the [MIT licence](LICENSE).
