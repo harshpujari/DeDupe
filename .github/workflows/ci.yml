@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the library
+        run: swift test --package-path DeDupeCore
+      - name: Build the app
+        run: >
+          xcodebuild build
+          -project DeDupe.xcodeproj
+          -scheme DeDupe
+          -destination 'generic/platform=macOS'
+          CODE_SIGNING_ALLOWED=NO
