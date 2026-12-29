@@ -10,16 +10,18 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             FolderList(model: model) { isChoosingFolders = true }
-                .navigationSplitViewColumnWidth(min: 200, ideal: 240)
+                .navigationSplitViewColumnWidth(min: 220, ideal: 270)
         } detail: {
             detail
         }
         .toolbar {
-            if model.isScanning {
-                Button("Stop", systemImage: "stop.fill") { model.cancelScan() }
-                    .help("Stop the scan")
+            if model.isBusy {
+                Button("Stop", systemImage: "stop.fill") { model.stop() }
+                    .labelStyle(.titleAndIcon)
+                    .help("Stop what DeDupe is doing now")
             } else {
                 Button("Scan", systemImage: "magnifyingglass") { model.startScan() }
+                    .labelStyle(.titleAndIcon)
                     .disabled(!model.canScan)
                     .keyboardShortcut("r")
                     .help("Scan the chosen folders")
@@ -54,7 +56,7 @@ struct ContentView: View {
             ContentUnavailableView {
                 Label("Choose folders to scan", systemImage: "photo.on.rectangle.angled")
             } description: {
-                Text("DeDupe looks for photos and videos in the folders and drives you pick.")
+                Text("DeDupe looks for duplicate photos and videos in the folders and drives you pick.")
             } actions: {
                 Button("Choose Folders…") { isChoosingFolders = true }
             }
@@ -62,7 +64,7 @@ struct ContentView: View {
             ContentUnavailableView {
                 Label("Ready to scan", systemImage: "magnifyingglass")
             } description: {
-                Text("Scanning only reads. Nothing is changed or moved.")
+                Text("Scanning only reads. Nothing is moved until you review and confirm.")
             } actions: {
                 Button("Scan") { model.startScan() }
             }
@@ -79,9 +81,25 @@ struct ContentView: View {
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .comparing(let progress):
+            VStack(spacing: 12) {
+                ProgressView(value: progress.fraction)
+                    .frame(maxWidth: 320)
+                Text("Comparing files that could be duplicates")
+                Text("\(size(progress.bytesRead)) of \(size(progress.totalBytes))")
+                    .font(.callout)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .finished(let result):
-            ResultView(result: result)
+            ResultView(model: model, result: result)
         }
+    }
+
+    private func size(_ bytes: Int64) -> String {
+        bytes.formatted(.byteCount(style: .file))
     }
 }
 
@@ -114,6 +132,6 @@ private struct FolderList: View {
                 .keyboardShortcut("o")
                 .padding()
         }
-        .disabled(model.isScanning)
+        .disabled(model.isBusy)
     }
 }
