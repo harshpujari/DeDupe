@@ -24,6 +24,7 @@ struct DuplicatesView: View {
                     "No exact duplicates", systemImage: "checkmark.circle",
                     description: Text("Every photo and video that could be compared is different.")
                 )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 12) {
@@ -100,7 +101,7 @@ private struct GroupCard: View {
                 ForEach(group.files) { file in
                     FileRow(model: model, group: group, file: file)
                 }
-                Text("Suggested to keep: \(group.suggestedKeeper.name). \(group.reason)")
+                Text("Suggested to keep the first file. \(group.reason)")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -233,8 +234,4 @@ private struct ReportBanner: View {
         .padding()
         .background(Color.primary.opacity(0.06))
     }
-}
-
-private func size(_ bytes: Int64) -> String {
-    bytes.formatted(.byteCount(style: .file))
 }

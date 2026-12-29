@@ -94,8 +94,10 @@ public struct SkippedItem: Sendable, Hashable, Identifiable {
 public struct ScanResult: Sendable {
     public internal(set) var files: [MediaFile] = []
     public internal(set) var skipped: [SkippedItem] = []
-    /// Files that aren't photos or videos. They are counted, not listed.
+    /// Files that aren't photos or videos.
     public internal(set) var otherFileCount = 0
+    /// The files counted by `otherFileCount`, if the scan was asked to list them.
+    var otherFiles: [URL] = []
     public internal(set) var foldersScanned = 0
 
     public init() {}

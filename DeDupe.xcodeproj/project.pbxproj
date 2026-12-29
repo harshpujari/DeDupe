@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 71;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -11,20 +11,14 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		5FBC13EC412D8C7E84A1F6A44F145219 /* README.md */ = {isa = PBXFileReference; includeInIndex = 1; path = README.md; sourceTree = "<group>"; };
+		5FBC13EC412D8C7E84A1F6A44F145219 /* README.md */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		920034300D7E8CE12D6AD665819A000C /* DeDupe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DeDupe.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		DF1F4A326A1621EC23565244F08D5956 /* plan.md */ = {isa = PBXFileReference; includeInIndex = 1; path = plan.md; sourceTree = "<group>"; };
+		DF1F4A326A1621EC23565244F08D5956 /* plan.md */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = net.daringfireball.markdown; path = plan.md; sourceTree = "<group>"; };
 		F3EE4FF91A083CA4DFB95EDC59464CB6 /* DeDupe.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = DeDupe.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		6521C3699D7FC02332D00AC76773CBAC /* DeDupeApp */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-			);
-			path = DeDupeApp;
-			sourceTree = "<group>";
-		};
+		6521C3699D7FC02332D00AC76773CBAC /* DeDupeApp */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = DeDupeApp; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -102,11 +96,9 @@
 				Base,
 			);
 			mainGroup = 0FF0AE85B94D34A41162A985EF2F29FF;
-			minimizedProjectReferenceProxies = 0;
 			packageReferences = (
 				BDD745066EDBCE00DECDEC90A39BDE8E /* XCLocalSwiftPackageReference "DeDupeCore" */,
 			);
-			preferredProjectObjectVersion = 77;
 			productRefGroup = 811A3655B2D1CEB605071B227427E52F /* Products */;
 			projectDirPath = "";
 			projectRoot = "";

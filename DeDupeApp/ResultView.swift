@@ -6,18 +6,32 @@ struct ResultView: View {
     private enum Tab { case duplicates, found, skipped }
 
     let model: ScanModel
+    let offlineCopies: [URL: [RememberedCopy]]
+    let unidentifiedDrives: [String]
     let result: ScanResult
     @State private var tab = Tab.duplicates
 
-    init(model: ScanModel, result: ScanResult) {
+    init(model: ScanModel, result: DuplicateScanResult) {
         self.model = model
-        self.result = result
+        self.result = result.scan
+        offlineCopies = result.offlineCopies
+        unidentifiedDrives = result.unidentifiedDrives
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(summary).font(.headline)
+                HStack {
+                    Text(summary).font(.headline)
+                    Spacer()
+                    Button("Start Over", systemImage: "arrow.uturn.backward") { model.clearScan() }
+                        .disabled(model.isBusy)
+                        .help("Close this result. No files are changed.")
+                }
+                if model.isScanOutdated {
+                    Label("You added folders after this scan. Scan again to include them.", systemImage: "info.circle")
+                        .foregroundStyle(.secondary)
+                }
                 if result.otherFileCount > 0 {
                     Text("Files that aren't photos or videos: \(result.otherFileCount)")
                         .foregroundStyle(.secondary)
@@ -28,6 +42,12 @@ struct ResultView: View {
                         systemImage: "exclamationmark.triangle"
                     )
                     .foregroundStyle(.orange)
+                }
+                if !unidentifiedDrives.isEmpty {
+                    Text(
+                        "These drives have no identifier, so they can't be remembered: \(unidentifiedDrives.joined(separator: ", "))"
+                    )
+                    .foregroundStyle(.secondary)
                 }
                 Picker("Show", selection: $tab) {
                     Text("Duplicates (\(model.selection.groups.count))").tag(Tab.duplicates)
@@ -42,10 +62,12 @@ struct ResultView: View {
 
             switch tab {
             case .duplicates: DuplicatesView(model: model)
-            case .found: FoundTable(files: result.files)
+            case .found: FoundTable(files: result.files, offlineCopies: offlineCopies)
             case .skipped: SkippedList(items: result.skipped)
             }
         }
+        // Keeps the summary at the top when there is little to show below it.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var summary: String {
@@ -58,11 +80,15 @@ struct ResultView: View {
 
 private struct FoundTable: View {
     let files: [MediaFile]
+    let offlineCopies: [URL: [RememberedCopy]]
     @State private var selection: Set<URL> = []
     @State private var sortOrder = [KeyPathComparator(\MediaFile.name)]
     @State private var sortedFiles: [MediaFile] = []
 
-    init(files: [MediaFile]) { self.files = files }
+    init(files: [MediaFile], offlineCopies: [URL: [RememberedCopy]]) {
+        self.files = files
+        self.offlineCopies = offlineCopies
+    }
 
     var body: some View {
         Table(sortedFiles, selection: $selection, sortOrder: $sortOrder) {
@@ -79,6 +105,9 @@ private struct FoundTable: View {
             .width(min: 100, ideal: 150)
             TableColumn("Folder", value: \.folderPath) { file in
                 Text(file.folderPath).truncationMode(.middle).help(file.folderPath)
+            }
+            TableColumn("Also on (unplugged)") { file in
+                Text(driveNames(for: file)).help(copyLocations(for: file))
             }
         }
         .contextMenu(forSelectionType: URL.self) { urls in
@@ -97,6 +126,16 @@ private struct FoundTable: View {
                     description: Text("Check the Skipped tab, or choose another folder."))
             }
         }
+    }
+
+    private func driveNames(for file: MediaFile) -> String {
+        let names = Set((offlineCopies[file.url] ?? []).map(\.driveName))
+        return names.sorted().joined(separator: ", ")
+    }
+
+    private func copyLocations(for file: MediaFile) -> String {
+        (offlineCopies[file.url] ?? []).map { "\($0.driveName): \($0.path)" }
+            .joined(separator: "\n")
     }
 
     private func showInFinder(_ urls: Set<URL>) {

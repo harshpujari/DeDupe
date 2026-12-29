@@ -8,7 +8,12 @@ import Glibc
 
 /// Finds photos and videos in folders. It only reads: it never changes, moves or opens a file.
 public struct MediaScanner: Sendable {
-    public init() {}
+    /// Lists files that aren't photos or videos, instead of only counting them.
+    private let listsOtherFiles: Bool
+
+    public init() { self.init(listsOtherFiles: false) }
+
+    init(listsOtherFiles: Bool) { self.listsOtherFiles = listsOtherFiles }
 
     /// Scans folders and everything inside them.
     ///
@@ -19,7 +24,7 @@ public struct MediaScanner: Sendable {
         _ folders: [URL],
         onProgress: @Sendable (ScanProgress) -> Void = { _ in }
     ) throws -> ScanResult {
-        var scan = Scan()
+        var scan = Scan(listsOtherFiles: listsOtherFiles)
         // Shortest first, so a folder is scanned before any folder inside it.
         for folder in folders.sorted(by: { $0.path.utf8.count < $1.path.utf8.count }) {
             try scan.addRoot(folder.path, onProgress: onProgress)
@@ -31,10 +36,13 @@ public struct MediaScanner: Sendable {
 /// The working state of one scan.
 private struct Scan {
     var result = ScanResult()
+    private let listsOtherFiles: Bool
     private var visitedFolders: Set<String> = []
     private var visitedFiles: Set<FileIdentity> = []
     private var pendingFolders: [String] = []
     private var lastProgress: ContinuousClock.Instant?
+
+    init(listsOtherFiles: Bool) { self.listsOtherFiles = listsOtherFiles }
 
     mutating func addRoot(
         _ chosenPath: String, onProgress: (ScanProgress) -> Void
@@ -98,6 +106,11 @@ private struct Scan {
             return true
         case .ignore:
             result.otherFileCount += 1
+            if listsOtherFiles {
+                result.otherFiles.append(URL(fileURLWithPath: path, isDirectory: false))
+            }
+        case .systemItem:
+            break
         case .skip(let reason):
             skip(path, reason, isFolder: item.type == .folder)
         case .media(let kind):

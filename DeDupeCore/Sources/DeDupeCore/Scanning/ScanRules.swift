@@ -8,10 +8,13 @@ enum ScanRules {
         case skip(SkipReason)
         /// Not a photo or video.
         case ignore
+        /// Made by macOS or Windows for its own use, and recreated when needed.
+        case systemItem
     }
 
     static func decide(_ item: ItemAttributes) -> Decision {
-        switch item.type {
+        if systemNames.contains(item.name.lowercased()) { return .systemItem }
+        return switch item.type {
         case .folder: decideFolder(item)
         case .file: decideFile(item)
         case .symbolicLink:
@@ -36,7 +39,7 @@ enum ScanRules {
         }
         // On drives not formatted for Mac, macOS stores extra details for "photo.jpg"
         // in "._photo.jpg". It has a photo's extension but is not a photo.
-        if item.name.hasPrefix("._") { return .ignore }
+        if item.name.hasPrefix("._") { return .systemItem }
         guard let kind = mediaKind(ofName: item.name) else { return .ignore }
         if item.name.hasPrefix(".") || item.hasHiddenFlag { return .skip(.hidden) }
         if item.isCloudOnly { return .skip(.cloudOnly) }
@@ -58,6 +61,10 @@ enum ScanRules {
         MediaKind(fileExtension: (name as NSString).pathExtension)
     }
 
+    private static let systemNames: Set<String> = [
+        ".ds_store", ".spotlight-v100", ".fseventsd", ".temporaryitems", ".apdisk", ".localized",
+        ".documentrevisions-v100", "system volume information", "thumbs.db", "desktop.ini",
+    ]
     private static let trashNames: Set<String> = [".trash", ".trashes", "$recycle.bin"]
     private static let photoLibraryExtensions: Set<String> = [
         "photoslibrary", "photolibrary", "migratedphotolibrary", "aplibrary",

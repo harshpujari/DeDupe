@@ -15,7 +15,7 @@ Help Mac users clear duplicate photos and videos with confidence, by showing evi
 | Folders and external drives | Yes | |
 | Exact duplicate photos and videos | Yes | |
 | Similar photos | Yes | |
-| "Safe to wipe?" check | Yes | |
+| "Safe to delete?" check | Yes | |
 | Offline drive memory | Yes | |
 | Metadata rescue | Yes | |
 | Plain reasons for each suggestion | Yes | |
@@ -63,25 +63,39 @@ Only a full hash match counts as exact.
 
 Burst shots are the main risk: they look alike but are different moments. Capture times will be used to label them as "taken seconds apart".
 
-### "Safe to wipe?" check
+### "Safe to delete?" check
 
-The user picks a drive or folder to check. Every photo and video on it gets one of these results:
+The user picks a folder or drive to check, and then the places where copies might be, such as a backup folder. Only those places and the remembered drives are searched, never the whole Mac.
+
+- **For a folder,** a copy anywhere outside it is enough, because only the folder will be deleted.
+- **For a whole drive,** a copy has to be on another physical disk, because everything on the drive will be erased.
+
+Every photo and video gets one of these results:
 
 | Result | Meaning |
 | --- | --- |
-| Verified copy | An identical file is on another connected drive, and was read during this check |
-| Copy last seen | An identical file was on a drive that is now offline, with the date it was last seen |
-| Similar only | Only a similar photo exists elsewhere, so the original would be lost |
+| Verified copy | An identical file is in one of the chosen places, and was read during this check |
+| Copy last seen | An identical file was on another remembered drive that was not part of this check, with the date it was last seen |
+| Copy not on a separate disk (whole drives only) | An identical file exists, but on the same physical disk or on one that can't be identified |
+| Similar only (with milestone 4) | Only a similar photo exists elsewhere, so the original would be lost |
 | No copy | Nothing matching was found |
 | Not checked | The file is unreadable, or is not a photo or video |
 
 The overall answer is "all files have a verified copy" only when every file has the first result. Files that are not photos or videos are always listed, because erasing a drive removes them too.
 
-Copies on another partition of the same physical disk do not count.
+When checking a whole drive, copies on another partition of the same physical disk do not count. Neither do copies in a disk image, because the image is a file that could be on the same disk.
+
+Hashes from earlier scans are never used as proof. If anything in the folder changes during the check, the answer is "not safe" and the check has to be repeated.
+
+The Trash, empty files and files that macOS or Windows make for themselves are left out of the result.
 
 ### Offline drive memory
 
-DeDupe keeps a local catalogue of scanned drives: file paths, sizes, dates, hashes and small thumbnails. Drives are recognised by their volume identifier, not their name. Users can remove a drive from the catalogue at any time.
+DeDupe keeps a local catalogue of scanned drives: file paths, sizes, dates and hashes. Drives are recognised by their volume identifier, not their name. Users can remove a drive from the catalogue at any time.
+
+A copy can only be recognised if its hash is known. DeDupe therefore reads every photo and video on external drives by default, and users can turn this off. On later scans it reuses the hashes of files whose size, date and file number are unchanged.
+
+Thumbnails of files on unplugged drives may be added later.
 
 ### Metadata rescue
 
@@ -110,7 +124,7 @@ For similar photos, they will first prefer higher resolution, less compression a
 | Photo matching | Perceptual hash and Vision | Runs on the device |
 | Reading and writing photo data | ImageIO | Built in, supports HEIC (High Efficiency Image Container) and many RAW formats |
 | Video details | AVFoundation | Built in |
-| Catalogue | SQLite through GRDB | Handles large libraries and is easy to test |
+| Catalogue | The SQLite that comes with macOS | Handles large libraries and needs no extra packages |
 | File access | App Sandbox with user-selected folders | The app only sees what the user picks |
 
 The code is split in two so that the risky logic can be tested without the interface:
@@ -121,7 +135,7 @@ DeDupe/
 │   ├── Scanning       Finds files and applies the skip rules
 │   ├── Matching       Exact and similar matching
 │   ├── Catalogue      Database and offline drives
-│   ├── WipeCheck      "Safe to wipe?" results
+│   ├── WipeCheck      "Safe to delete?" results
 │   ├── Metadata       Reading and rescue
 │   └── Removal        Safety checks and moving to the Trash
 ├── DeDupeApp/         SwiftUI app
@@ -147,14 +161,16 @@ Each milestone ends with something that can be run and tested.
 - [x] Three-step exact matching
 - [x] Review screen with a preview, every location and a plain reason
 - [x] Move to Trash with all safety checks
-- [ ] Confirm matching and the Trash on a Mac and on an external drive
+- [x] Confirm matching and the Trash on a Mac
+- [ ] Confirm the Trash on an external drive
 
 **Done when:** every safety rule that applies to removal has a passing test.
 
-### 3. Catalogue and "Safe to wipe?"
-- [ ] Save scans and reuse hashes for unchanged files
-- [ ] Recognise drives when they are plugged in again
-- [ ] Wipe check with an exportable report
+### 3. Catalogue and "Safe to delete?"
+- [x] Save scans and reuse hashes for unchanged files
+- [x] Recognise drives when they are plugged in again
+- [x] Wipe check with an exportable report
+- [ ] Confirm all three with a real external drive
 
 **Done when:** the check gives the right result for each row in the results table, on real drives.
 
@@ -189,7 +205,7 @@ Each milestone ends with something that can be run and tested.
 | A drive is unplugged during a scan | Save progress and mark the scan as incomplete |
 | Removal frees less space than expected | Show space as an estimate, since the Trash must be emptied and APFS clones already share storage |
 
-The wipe check must read every file in full on the drive being checked, so it will be slower than a normal duplicate scan. The app should say so before it starts.
+The wipe check reads every file that could have a copy in full, so it will be slower than a normal duplicate scan. The app should say so before it starts.
 
 ## Decisions made
 

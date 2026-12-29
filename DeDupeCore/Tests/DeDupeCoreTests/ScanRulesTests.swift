@@ -23,8 +23,11 @@ import Testing
         #expect(ScanRules.decide(file(name)) == .ignore)
     }
 
-    @Test func ignoresMacDetailFilesNamedLikePhotos() {
-        #expect(ScanRules.decide(file("._IMG_1.JPG")) == .ignore)
+    @Test func recognisesFilesMadeByTheSystem() {
+        #expect(ScanRules.decide(file("._IMG_1.JPG")) == .systemItem)
+        #expect(ScanRules.decide(file(".DS_Store")) == .systemItem)
+        #expect(ScanRules.decide(folder(".Spotlight-V100")) == .systemItem)
+        #expect(ScanRules.decide(folder("System Volume Information")) == .systemItem)
     }
 
     @Test func skipsCloudOnlyFiles() {
