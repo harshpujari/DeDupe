@@ -3,12 +3,16 @@ import DeDupeCore
 import SwiftUI
 
 struct ResultView: View {
-    private enum Tab { case found, skipped }
+    private enum Tab { case duplicates, found, skipped }
 
+    let model: ScanModel
     let result: ScanResult
-    @State private var tab = Tab.found
+    @State private var tab = Tab.duplicates
 
-    init(result: ScanResult) { self.result = result }
+    init(model: ScanModel, result: ScanResult) {
+        self.model = model
+        self.result = result
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -26,7 +30,8 @@ struct ResultView: View {
                     .foregroundStyle(.orange)
                 }
                 Picker("Show", selection: $tab) {
-                    Text("Found (\(result.files.count))").tag(Tab.found)
+                    Text("Duplicates (\(model.selection.groups.count))").tag(Tab.duplicates)
+                    Text("All files (\(result.files.count))").tag(Tab.found)
                     Text("Skipped (\(result.skipped.count))").tag(Tab.skipped)
                 }
                 .pickerStyle(.segmented)
@@ -36,6 +41,7 @@ struct ResultView: View {
             .padding()
 
             switch tab {
+            case .duplicates: DuplicatesView(model: model)
             case .found: FoundTable(files: result.files)
             case .skipped: SkippedList(items: result.skipped)
             }
@@ -82,6 +88,7 @@ private struct FoundTable: View {
             showInFinder(urls)
         }
         .onAppear { sortedFiles = files.sorted(using: sortOrder) }
+        .onChange(of: files) { sortedFiles = files.sorted(using: sortOrder) }
         .onChange(of: sortOrder) { sortedFiles = files.sorted(using: sortOrder) }
         .overlay {
             if files.isEmpty {

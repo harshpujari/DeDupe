@@ -7,16 +7,19 @@ public struct MediaFile: Sendable, Hashable, Identifiable {
     /// Size in bytes.
     public let size: Int64
     public let modified: Date
+    /// Used to notice when a different file has taken this one's place.
+    let identity: FileIdentity
 
     public var id: URL { url }
     public var name: String { url.lastPathComponent }
     public var folderPath: String { url.deletingLastPathComponent().path }
 
-    public init(url: URL, kind: MediaKind, size: Int64, modified: Date) {
+    init(url: URL, kind: MediaKind, size: Int64, modified: Date, identity: FileIdentity) {
         self.url = url
         self.kind = kind
         self.size = size
         self.modified = modified
+        self.identity = identity
     }
 }
 
@@ -103,6 +106,16 @@ public struct ScanResult: Sendable {
     }
 
     public var totalSize: Int64 { files.reduce(0) { $0 + $1.size } }
+
+    /// Adds files that a later step couldn't read.
+    public mutating func addSkipped(_ items: [SkippedItem]) {
+        skipped += items
+    }
+
+    /// Takes files off the list, for example after they were moved to the Trash.
+    public mutating func forget(_ urls: Set<URL>) {
+        files.removeAll { urls.contains($0.url) }
+    }
 }
 
 public struct ScanProgress: Sendable, Equatable {
