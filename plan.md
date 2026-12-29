@@ -42,8 +42,6 @@ These rules take priority over every feature. Each one needs automated tests.
 9. Files stored only in the cloud are skipped and listed, so a scan never triggers a large download.
 10. The Trash is never scanned, so a file in it is never counted as a copy.
 
-While the app can only scan, macOS gives it read-only access to the chosen folders. Milestone 2 changes this to read and write.
-
 ## How each feature works
 
 ### Exact duplicates
@@ -98,7 +96,9 @@ Where a format can't be updated without re-compressing the image, DeDupe writes 
 
 Every match says why the files were grouped, and every suggestion says why that copy should stay. For example: "Same photo, but this copy is 4 times smaller and has no date."
 
-Suggestions prefer, in order: higher resolution, less compression, more complete metadata, then a better folder location.
+For exact duplicates, suggestions prefer, in order: a file that belongs to a Live Photo or RAW pair, a name that doesn't look like a copy, a folder that doesn't look like a copy, the earliest date, then fewer nested folders.
+
+For similar photos, they will first prefer higher resolution, less compression and more complete metadata.
 
 ## Technical design
 
@@ -126,6 +126,7 @@ DeDupe/
 │   └── Removal        Safety checks and moving to the Trash
 ├── DeDupeApp/         SwiftUI app
 ├── DeDupe.xcodeproj   Xcode project
+├── design/            App icon source
 ├── README.md
 └── plan.md
 ```
@@ -137,15 +138,16 @@ Each milestone ends with something that can be run and tested.
 ### 1. Foundation
 - [x] Scan chosen folders and list photos and videos
 - [x] Apply the skip rules for links, photo libraries, cloud-only files and the Trash
-- [ ] Confirm that the app builds and runs on a Mac
+- [x] Confirm that the app builds and runs on a Mac
 - [ ] Confirm that the automated build passes on GitHub
 
 **Done when:** a scan of a test folder lists the right files and explains each skipped one. Files that aren't photos or videos are only counted.
 
 ### 2. Exact duplicates and safe removal
-- [ ] Three-step exact matching
-- [ ] Review screen with side-by-side previews and plain reasons
-- [ ] Move to Trash with all safety checks
+- [x] Three-step exact matching
+- [x] Review screen with a preview, every location and a plain reason
+- [x] Move to Trash with all safety checks
+- [ ] Confirm matching and the Trash on a Mac and on an external drive
 
 **Done when:** every safety rule that applies to removal has a passing test.
 
@@ -158,6 +160,7 @@ Each milestone ends with something that can be run and tested.
 
 ### 4. Similar photos
 - [ ] Perceptual hash and Vision matching
+- [ ] Side-by-side previews
 - [ ] Groups built around a reference photo
 - [ ] Labels for burst shots and linked pairs
 

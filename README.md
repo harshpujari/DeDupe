@@ -1,10 +1,12 @@
+<img src="design/AppIcon.svg" alt="" width="128">
+
 # DeDupe
 
 **The duplicate finder that proves it's safe to delete.**
 
 DeDupe is a free, open-source macOS app that finds duplicate photos and videos in your folders and external drives, and helps you remove the extras without losing anything you care about.
 
-> **Status: early development.** So far the app can scan folders and list the photos and videos in them. It can't find duplicates yet, and there is nothing to download. The design and milestones are in [plan.md](plan.md).
+> **Status: early development.** The app can find exact duplicates and move the extras to the Trash. There is nothing to download yet, so you need to build it yourself, and you should try it on copies of your photos first. The design and milestones are in [plan.md](plan.md).
 
 ## Why
 

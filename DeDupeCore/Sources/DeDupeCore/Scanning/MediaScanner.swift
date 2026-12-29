@@ -114,7 +114,8 @@ private struct Scan {
             result.files.append(
                 MediaFile(
                     url: URL(fileURLWithPath: path, isDirectory: false),
-                    kind: kind, size: item.size, modified: item.modified
+                    kind: kind, size: item.size, modified: item.modified,
+                    identity: item.identity
                 )
             )
         }

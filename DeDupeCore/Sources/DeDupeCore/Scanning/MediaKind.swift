@@ -14,10 +14,13 @@ public enum MediaKind: String, Sendable, Hashable, CaseIterable {
         }
     }
 
-    static let photoExtensions: Set<String> = [
+    static let photoExtensions: Set<String> = Set([
         "jpg", "jpeg", "jpe", "jfif", "png", "heic", "heif", "hif", "tif", "tiff",
         "gif", "bmp", "webp", "avif", "jxl",
-        // Camera RAW formats
+    ]).union(rawExtensions)
+
+    /// Unprocessed files from cameras.
+    static let rawExtensions: Set<String> = [
         "dng", "cr2", "cr3", "crw", "nef", "nrw", "arw", "srf", "sr2", "raf", "rw2",
         "orf", "pef", "srw", "raw", "3fr", "iiq", "erf", "mrw", "x3f", "rwl",
     ]

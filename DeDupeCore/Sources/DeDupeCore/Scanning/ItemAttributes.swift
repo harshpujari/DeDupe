@@ -7,9 +7,26 @@ import Glibc
 #endif
 
 /// Identifies a file on disk, whatever path was used to reach it.
-struct FileIdentity: Hashable, Sendable {
+public struct FileIdentity: Hashable, Sendable {
     let device: UInt64
     let inode: UInt64
+}
+
+extension stat {
+    var identity: FileIdentity {
+        FileIdentity(
+            device: UInt64(truncatingIfNeeded: st_dev), inode: UInt64(truncatingIfNeeded: st_ino))
+    }
+
+    var modified: Date {
+        #if canImport(Darwin)
+        let time = st_mtimespec
+        #else
+        let time = st_mtim
+        #endif
+        return Date(
+            timeIntervalSince1970: Double(time.tv_sec) + Double(time.tv_nsec) / 1_000_000_000)
+    }
 }
 
 struct SystemError: Error, Equatable {
@@ -48,13 +65,10 @@ struct ItemAttributes: Sendable {
 
         var attributes = ItemAttributes(name: (path as NSString).lastPathComponent, type: type)
         attributes.size = Int64(info.st_size)
-        attributes.identity = FileIdentity(
-            device: UInt64(truncatingIfNeeded: info.st_dev),
-            inode: UInt64(truncatingIfNeeded: info.st_ino)
-        )
+        attributes.identity = info.identity
+        attributes.modified = info.modified
 
         #if canImport(Darwin)
-        let time = info.st_mtimespec
         let hiddenFlag: UInt32 = 0x0000_8000  // UF_HIDDEN
         let datalessFlag: UInt32 = 0x4000_0000  // SF_DATALESS
         attributes.hasHiddenFlag = info.st_flags & hiddenFlag != 0
@@ -64,12 +78,7 @@ struct ItemAttributes: Sendable {
                 .resourceValues(forKeys: [.isPackageKey])
             attributes.isPackage = values?.isPackage ?? false
         }
-        #else
-        let time = info.st_mtim
         #endif
-        attributes.modified = Date(
-            timeIntervalSince1970: Double(time.tv_sec) + Double(time.tv_nsec) / 1_000_000_000
-        )
 
         if type == .symbolicLink {
             var target = stat()
