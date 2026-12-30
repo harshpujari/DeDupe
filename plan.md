@@ -125,7 +125,7 @@ For similar photos, they will first prefer higher resolution, less compression a
 | Reading and writing photo data | ImageIO | Built in, supports HEIC (High Efficiency Image Container) and many RAW formats |
 | Video details | AVFoundation | Built in |
 | Catalogue | The SQLite that comes with macOS | Handles large libraries and needs no extra packages |
-| File access | App Sandbox with user-selected folders | The app only sees what the user picks |
+| File access | App Sandbox with user-selected folders | The app only sees what the user picks. Security-scoped bookmarks keep that access between launches |
 
 The code is split in two so that the risky logic can be tested without the interface:
 
@@ -170,6 +170,7 @@ Each milestone ends with something that can be run and tested.
 - [x] Save scans and reuse hashes for unchanged files
 - [x] Recognise drives when they are plugged in again
 - [x] Wipe check with an exportable report
+- [x] Remember the folder list between launches, including folders on unplugged drives
 - [ ] Confirm all three with a real external drive
 
 **Done when:** the check gives the right result for each row in the results table, on real drives.
