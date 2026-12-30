@@ -59,8 +59,8 @@ struct ContentView: View {
         } message: {
             Text(chooserError ?? "")
         }
-        .onReceive(driveChanges(NSWorkspace.didMountNotification)) { _ in model.refreshDrives() }
-        .onReceive(driveChanges(NSWorkspace.didUnmountNotification)) { _ in model.refreshDrives() }
+        .onReceive(driveChanges(NSWorkspace.didMountNotification)) { _ in model.drivesChanged() }
+        .onReceive(driveChanges(NSWorkspace.didUnmountNotification)) { _ in model.drivesChanged() }
     }
 
     private func choose(_ choice: Choice) {
@@ -84,6 +84,10 @@ struct ContentView: View {
             )
         case .folder(let folder):
             FolderPage(model: model, folder: folder)
+        case .disconnectedFolder(let id):
+            if let folder = model.disconnectedFolders.first(where: { $0.id == id }) {
+                DisconnectedFolderPage(model: model, folder: folder)
+            }
         case .drive(let id):
             if let drive = model.rememberedDrives.first(where: { $0.id == id }) {
                 DrivePage(model: model, drive: drive)
