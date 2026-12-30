@@ -23,6 +23,25 @@ struct FolderPage: View {
     }
 }
 
+/// Explains why a folder in the list can't be used now.
+struct DisconnectedFolderPage: View {
+    let model: ScanModel
+    let folder: SavedFolder
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("“\(folder.name)” isn't available", systemImage: "externaldrive.badge.xmark")
+        } description: {
+            Text("Plug in its drive and it comes back by itself. If the folder was deleted, remove it from the list.")
+            Text(folder.path).textSelection(.enabled)
+        } actions: {
+            Button("Try Again") { model.drivesChanged() }
+            Button("Remove from List") { model.removeDisconnectedFolder(folder) }
+        }
+        .disabled(model.isBusy)
+    }
+}
+
 /// What DeDupe knows about a drive it has scanned.
 struct DrivePage: View {
     let model: ScanModel

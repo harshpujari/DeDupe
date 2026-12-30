@@ -29,7 +29,7 @@ struct ResultView: View {
                         .help("Close this result. No files are changed.")
                 }
                 if model.isScanOutdated {
-                    Label("You added folders after this scan. Scan again to include them.", systemImage: "info.circle")
+                    Label("The list of folders changed after this scan. Scan again to update the result.", systemImage: "info.circle")
                         .foregroundStyle(.secondary)
                 }
                 if result.otherFileCount > 0 {
