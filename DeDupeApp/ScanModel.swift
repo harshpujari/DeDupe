@@ -11,6 +11,7 @@ final class ScanModel {
         case duplicates
         case safeToDelete
         case folder(URL)
+        case disconnectedFolder(SavedFolder.ID)
         case drive(RememberedDrive.ID)
     }
 
@@ -21,11 +22,15 @@ final class ScanModel {
 
     var page = Page.duplicates
     private(set) var folders: [URL] = []
+    /// Folders that come back to the list when their drive is plugged in.
+    private(set) var disconnectedFolders: [SavedFolder] = []
+    /// Why a folder can't be remembered for the next launch.
+    private(set) var folderListError: String?
     /// The scan or check that is running.
     private(set) var activity: Activity?
 
     private(set) var scanResult: DuplicateScanResult?
-    /// Folders were added after the last scan.
+    /// The list of folders changed after the last scan.
     private(set) var isScanOutdated = false
     private(set) var selection = RemovalSelection()
     /// How many files have been handled, while files are being moved to the Trash.
@@ -42,48 +47,133 @@ final class ScanModel {
     private(set) var connectedDrives: Set<String> = []
     /// Why drives can't be remembered, if the catalogue has a problem.
     private(set) var catalogueError: String?
-    var remembersExternalDrives = true
+    var remembersExternalDrives: Bool {
+        didSet { defaults.set(remembersExternalDrives, forKey: Self.remembersDrivesKey) }
+    }
+
+    private static let foldersKey = "folders"
+    private static let remembersDrivesKey = "remembersExternalDrives"
 
     @ObservationIgnored private let catalogue: Catalogue?
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let access: FolderAccess
     /// Folders that macOS gave access to, which must be handed back when removed.
     @ObservationIgnored private var accessedFolders: Set<URL> = []
+    @ObservationIgnored private var bookmarks: [URL: Data] = [:]
 
     var isRemoving: Bool { removalProgress != nil }
     var isBusy: Bool { activity != nil || isRemoving }
     var canScan: Bool { !folders.isEmpty && !isBusy }
 
-    init() {
+    init(defaults: UserDefaults = .standard, access: FolderAccess = .system) {
+        self.defaults = defaults
+        self.access = access
+        remembersExternalDrives = defaults.object(forKey: Self.remembersDrivesKey) as? Bool ?? true
         do {
             catalogue = try Catalogue.openDefault()
         } catch {
             catalogue = nil
             catalogueError = error.localizedDescription
         }
-        refreshDrives()
+        if let data = defaults.data(forKey: Self.foldersKey) {
+            disconnectedFolders = (try? JSONDecoder().decode([SavedFolder].self, from: data)) ?? []
+        }
+        drivesChanged()
     }
 
     // MARK: Folders
 
+    /// Updates everything that depends on which drives are plugged in.
+    func drivesChanged() {
+        // While work is running this waits, because the work ends by calling it again.
+        guard !isBusy else { return }
+        for url in folders where !access.exists(url) { disconnect(url) }
+        for folder in disconnectedFolders { reconnect(folder) }
+        saveFolders()
+        refreshDrives()
+    }
+
+    private func disconnect(_ url: URL) {
+        // Without a bookmark the folder couldn't come back, so it stays in the list.
+        guard let bookmark = bookmarks[url] else { return }
+        let folder = SavedFolder(path: url.path, bookmark: bookmark)
+        takeOffList(url)
+        disconnectedFolders.append(folder)
+        if page == .folder(url) { page = .disconnectedFolder(folder.id) }
+    }
+
+    private func reconnect(_ folder: SavedFolder) {
+        guard let (url, isStale) = try? access.resolveBookmark(folder.bookmark) else { return }
+        let hasAccess = access.start(url)
+        guard access.exists(url) else {
+            if hasAccess { access.stop(url) }
+            return
+        }
+        disconnectedFolders.removeAll { $0.id == folder.id }
+        if page == .disconnectedFolder(folder.id) { page = .folder(url) }
+        guard !isListed(url) else {
+            if hasAccess { access.stop(url) }
+            return
+        }
+        if hasAccess { accessedFolders.insert(url) }
+        folders.append(url)
+        bookmarks[url] = isStale ? (try? access.makeBookmark(url)) ?? folder.bookmark : folder.bookmark
+        isScanOutdated = scanResult != nil
+    }
+
+    private func isListed(_ url: URL) -> Bool { folders.contains { $0.path == url.path } }
+
+    private func takeOffList(_ url: URL) {
+        folders.removeAll { $0 == url }
+        bookmarks[url] = nil
+        if accessedFolders.remove(url) != nil { access.stop(url) }
+        if folderToCheck == url { folderToCheck = nil }
+        isScanOutdated = scanResult != nil
+    }
+
+    private func saveFolders() {
+        let connected = folders.compactMap { url in
+            bookmarks[url].map { SavedFolder(path: url.path, bookmark: $0) }
+        }
+        guard let data = try? JSONEncoder().encode(connected + disconnectedFolders) else { return }
+        defaults.set(data, forKey: Self.foldersKey)
+    }
+
     func addFolders(_ urls: [URL]) {
         guard !isBusy else { return }
-        for url in urls where !folders.contains(url) {
-            if url.startAccessingSecurityScopedResource() { accessedFolders.insert(url) }
+        folderListError = nil
+        for url in urls where !isListed(url) {
+            if access.start(url) { accessedFolders.insert(url) }
             folders.append(url)
+            disconnectedFolders.removeAll { $0.path == url.path }
             isScanOutdated = scanResult != nil
+            do {
+                bookmarks[url] = try access.makeBookmark(url)
+            } catch {
+                folderListError =
+                    "\(url.lastPathComponent) won't be in the list next time: \(error.localizedDescription)"
+            }
         }
+        saveFolders()
     }
 
     func removeFolder(_ url: URL) {
-        guard !isBusy, let index = folders.firstIndex(of: url) else { return }
-        folders.remove(at: index)
-        if accessedFolders.remove(url) != nil { url.stopAccessingSecurityScopedResource() }
+        guard !isBusy, folders.contains(url) else { return }
+        takeOffList(url)
         // DeDupe may no longer open files in this folder, so results that include it are useless.
         clearScan()
         checkReport = nil
         placesNotToSearch.remove(url)
-        if folderToCheck == url { folderToCheck = nil }
         if page == .folder(url) { page = .duplicates }
+        saveFolders()
+    }
+
+    func removeDisconnectedFolder(_ folder: SavedFolder) {
+        guard !isBusy else { return }
+        disconnectedFolders.removeAll { $0.id == folder.id }
+        if page == .disconnectedFolder(folder.id) { page = .duplicates }
+        saveFolders()
     }
 
     /// Goes back to the start of the duplicates page.
@@ -111,7 +201,6 @@ final class ScanModel {
             selection = RemovalSelection(groups: result.groups)
             catalogueError = result.catalogueError
             scanResult = result
-            refreshDrives()
         }
     }
 
@@ -135,6 +224,7 @@ final class ScanModel {
                 let result = try? await running.value
                 self.activity = nil
                 if let result { onFinish(result) }
+                drivesChanged()
             } onCancel: {
                 running.cancel()
             }
@@ -235,7 +325,7 @@ final class ScanModel {
                 checkReport = nil
                 removalReport = report
                 removalProgress = nil
-                refreshDrives()
+                drivesChanged()
             } onCancel: {
                 work.cancel()
             }
@@ -244,7 +334,7 @@ final class ScanModel {
 
     // MARK: Remembered drives
 
-    func refreshDrives() {
+    private func refreshDrives() {
         connectedDrives = DuplicateScan.connectedDriveIDs()
         guard let catalogue else { return }
         do {

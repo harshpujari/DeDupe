@@ -29,6 +29,23 @@ struct Sidebar: View {
                         }
                         .tag(ScanModel.Page.folder(folder))
                 }
+                ForEach(model.disconnectedFolders) { folder in
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(folder.name).truncationMode(.middle)
+                            Text("Not available").font(.caption)
+                        }
+                    } icon: {
+                        Image(systemName: "folder.badge.questionmark")
+                    }
+                    .foregroundStyle(.secondary)
+                    .help(folder.path)
+                    .contextMenu {
+                        Button("Remove from List") { model.removeDisconnectedFolder(folder) }
+                            .disabled(model.isBusy)
+                    }
+                    .tag(ScanModel.Page.disconnectedFolder(folder.id))
+                }
                 Button("Add Folders…", systemImage: "plus", action: onAdd)
                     .buttonStyle(.borderless)
                     .keyboardShortcut("o")
@@ -44,6 +61,11 @@ struct Sidebar: View {
         }
         .safeAreaInset(edge: .bottom) {
             VStack(alignment: .leading, spacing: 10) {
+                if let error = model.folderListError {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                }
                 if let error = model.catalogueError {
                     Label("Drives can't be fully remembered: \(error)", systemImage: "exclamationmark.triangle")
                         .font(.callout)
